@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.0/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script type="text/javascript">
+        let clientSocket = new WebSocket("ws://localhost:8080/socket");
+        clientSocket.onopen = (e)=>{ console.log("접속"); };
+        clientSocket.onmessage = (e)=>{
+            document.querySelector("#ans").innerText = e.data};
+        clientSocket.onerror = (e)=>{ console.log(e)};
+        clientSocket.onclose = (e)=>{ console.log("접속해제"); console.log(e);};
+        function msgSend() {
+            if ( clientSocket.readyState == clientSocket.CLOSING || clientSocket.readyState == clientSocket.CLOSED ) {
+                clientSocket = new WebSocket("ws://localhost:8080/socket");
+            }
+            clientSocket.send(document.querySelector("#qna").value)
+            console.log("메세지 전송 완료")
+        }
+
+
+        // stomp 채널 구독
+        let socket = new SockJS('/stomp');
+        let stompClient = Stomp.over(socket);
+        stompClient.connect({}, function (frame) {
+            // 클라이언트 문자 전송
+            stompClient.send("/unicast/abel" , {}, JSON.stringify({ content: "문자" } ))
+
+            stompClient.subscribe('/user/abel/private', function (msg) {
+                console.log("개인 채널 수신 메시지 : " +  JSON.parse(msg.body).content);
+            });
+            stompClient.subscribe('/broadcast', function (msg) {
+                console.log("전체 채널 수신 메세지 : " + JSON.parse(msg.body).content);
+            });
+
+        });
+
+
+
+    </script>
+</head>
+<body>
+<input id="qna" type="text" onchange="msgSend()">
+<button onclick="msgSend()">문의</button>
+<span id="ans"></span>
+</body>
+</html>
